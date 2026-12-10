@@ -121,8 +121,8 @@ function sendFonnteMessage(string $token, string $target, string $message, strin
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_TIMEOUT => 15,
             CURLOPT_FOLLOWLOCATION => true,
-            CURLOPT_SSL_VERIFYPEER => false,
-            CURLOPT_SSL_VERIFYHOST => false,
+            CURLOPT_SSL_VERIFYPEER => true,
+            CURLOPT_SSL_VERIFYHOST => 2,
         ]);
         $imgData = curl_exec($imgCurl);
         $imgCode = curl_getinfo($imgCurl, CURLINFO_HTTP_CODE);
@@ -275,9 +275,9 @@ if ($method === "GET") {
         }
 
         $orderCode = "ORD-TEST-001";
-        $scheme = (!empty($_SERVER["HTTPS"]) && $_SERVER["HTTPS"] !== "off") ? "https" : "http";
+        $scheme = "https";
         $host = $_SERVER["HTTP_HOST"] ?? "localhost";
-        $qrPageUrl = $scheme . "://" . $host . "/bpplaundry/web-page/qr-nota.php?code=" . urlencode($orderCode);
+        $qrPageUrl = $scheme . "://" . $host . "/keamanan_informasi/web-page/qr-nota.php?code=" . urlencode($orderCode);
 
         $simulatedMsg = "*" . $orderCode . "*\n"
             . "Pesanan atas nama Budi Santoso\n"
@@ -324,9 +324,9 @@ if ($method === "GET") {
             ]);
         }
 
-        $scheme = (!empty($_SERVER["HTTPS"]) && $_SERVER["HTTPS"] !== "off") ? "https" : "http";
+        $scheme = "https";
         $host = $_SERVER["HTTP_HOST"] ?? "localhost";
-        $qrPageUrl = $scheme . "://" . $host . "/bpplaundry/web-page/qr-nota.php?code=" . urlencode($orderCode);
+        $qrPageUrl = $scheme . "://" . $host . "/keamanan_informasi/web-page/qr-nota.php?code=" . urlencode($orderCode);
 
         $notaMsg = "*" . $orderCode . "*\n"
             . "Pesanan atas nama " . $customerName . "\n"

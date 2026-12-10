@@ -1,4 +1,7 @@
 <?php
+require_once __DIR__ . '/../database/db.php';
+?>
+<?php
 $orderCode = trim((string)($_GET["code"] ?? ""));
 $safeCode = htmlspecialchars($orderCode, ENT_QUOTES, "UTF-8");
 $qrImgUrl = "https://api.qrserver.com/v1/create-qr-code/?size=320x320&data=" . urlencode($orderCode);

@@ -1,5 +1,34 @@
 <?php
 
+function isHttpsRequest(): bool {
+    if (!empty($_SERVER["HTTPS"]) && strtolower((string) $_SERVER["HTTPS"]) !== "off") {
+        return true;
+    }
+    if (isset($_SERVER["SERVER_PORT"]) && (int) $_SERVER["SERVER_PORT"] === 443) {
+        return true;
+    }
+    if (!empty($_SERVER["HTTP_X_FORWARDED_PROTO"]) && strtolower((string) $_SERVER["HTTP_X_FORWARDED_PROTO"]) === "https") {
+        return true;
+    }
+    return false;
+}
+
+// Wajibkan komunikasi HTTPS saja (walaupun di jaringan lokal) kecuali dijalankan via CLI
+if (PHP_SAPI !== "cli" && !isHttpsRequest()) {
+    http_response_code(403);
+    header("Content-Type: application/json; charset=UTF-8");
+    echo json_encode([
+        "success" => false,
+        "message" => "Akses ditolak: komunikasi wajib menggunakan HTTPS"
+    ], JSON_UNESCAPED_UNICODE);
+    exit;
+}
+
+if (PHP_SAPI !== "cli") {
+    header("Strict-Transport-Security: max-age=31536000; includeSubDomains");
+    header("X-Content-Type-Options: nosniff");
+}
+
 function loadAppEnv(string $envPath = __DIR__ . "/../.env"): array {
     static $cached = null;
     if ($cached !== null) {
