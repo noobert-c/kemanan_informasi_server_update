@@ -70,7 +70,7 @@ function appEnv(string $key, string $default = ""): string {
     return $sys !== false ? (string) $sys : $default;
 }
 
-$host = appEnv("DB_HOST", "localhost");
+$host = appEnv("DB_HOST", "127.0.0.1");
 $dbname = appEnv("DB_NAME", "keamanan_informasi");
 $username = appEnv("DB_USER");
 $password = appEnv("DB_PASS");
