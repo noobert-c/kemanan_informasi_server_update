@@ -1,16 +1,9 @@
-// Konfigurasi Firebase (ES module via CDN, tanpa Node.js / bundler)
+// Konfigurasi Firebase dimuat dari endpoint server (.env) agar tidak ada API key hardcoded di kode/repositori
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, GoogleAuthProvider } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { firebaseRuntimeConfig } from "../firebase-config.php";
 
-export const firebaseConfig = {
-  apiKey: "AIzaSyCxxjZ9LB6GK0SPGTazEUSehFeDGTnXGUs",
-  authDomain: "bpplaundry.firebaseapp.com",
-  projectId: "bpplaundry",
-  storageBucket: "bpplaundry.firebasestorage.app",
-  messagingSenderId: "439269277273",
-  appId: "1:439269277273:web:7f2d000cafe4308580fb48",
-  measurementId: "G-3RVL2MQ5R2"
-};
+export const firebaseConfig = firebaseRuntimeConfig;
 
 const app = initializeApp(firebaseConfig);
 export const auth = getAuth(app);

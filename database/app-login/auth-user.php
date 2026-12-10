@@ -1,4 +1,3 @@
-
 <?php
 
 header("Content-Type: application/json; charset=UTF-8");
@@ -41,11 +40,26 @@ try {
     $stmt->execute(['%' . $phoneDigits, $identifier]);
     $user = $stmt->fetch();
 
-    if (!$user || $password !== $user["password"]) {
+    $passwordValid = false;
+    if ($user) {
+        $info = password_get_info($user["password"]);
+        if (!empty($info["algo"])) {
+            $passwordValid = password_verify($password, $user["password"]);
+        } else {
+            // Migrasi otomatis bila masih ada kata sandi lama yang belum di-hash
+            $passwordValid = hash_equals((string) $user["password"], $password);
+            if ($passwordValid) {
+                $newHash = password_hash($password, PASSWORD_BCRYPT);
+                $up = $pdo->prepare("UPDATE users SET password = ? WHERE id = ?");
+                $up->execute([$newHash, $user["id"]]);
+            }
+        }
+    }
+
+    if (!$user || !$passwordValid) {
         respond(401, ["message" => "Nomor handphone atau password salah"]);
     }
 
-    // Jangan kirim password ke Android.
     unset($user["password"]);
 
     respond(200, [

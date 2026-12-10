@@ -1,4 +1,3 @@
-
 <?php
 
 header("Content-Type: application/json; charset=UTF-8");
@@ -31,7 +30,6 @@ $id = isset($_GET["id"]) ? filter_var(
 try {
     switch ($method) {
 
-        // READ: GET /users.php atau /users.php?id=1
         case "GET":
             if (isset($_GET["id"])) {
                 if ($id === false || $id === null) {
@@ -59,7 +57,6 @@ try {
 
             respond(200, ["data" => $stmt->fetchAll()]);
 
-        // CREATE: POST /users.php
         case "POST":
             $countStmt = $pdo->query("SELECT COUNT(*) FROM users");
             if ((int) $countStmt->fetchColumn() > 0) {
@@ -85,6 +82,8 @@ try {
                 respond(422, ["message" => "Data tidak valid"]);
             }
 
+            $hashedPassword = password_hash($password, PASSWORD_BCRYPT);
+
             $stmt = $pdo->prepare(
                 "INSERT INTO users
                  (full_name, email, phone, password)
@@ -95,7 +94,7 @@ try {
                 $name,
                 $email,
                 $phone !== "" ? $phone : null,
-                $password
+                $hashedPassword
             ]);
 
             respond(201, [
@@ -103,7 +102,6 @@ try {
                 "id" => (int) $pdo->lastInsertId()
             ]);
 
-        // UPDATE: PUT /users.php?id=1
         case "PUT":
             if ($id === false || $id === null) {
                 respond(400, ["message" => "ID wajib diisi"]);
@@ -129,6 +127,7 @@ try {
             }
 
             if ($password !== "") {
+                $hashedPassword = password_hash($password, PASSWORD_BCRYPT);
                 $stmt = $pdo->prepare(
                     "UPDATE users
                      SET full_name = ?, email = ?, phone = ?, password = ?
@@ -139,7 +138,7 @@ try {
                     $name,
                     $email,
                     $phone !== "" ? $phone : null,
-                    $password,
+                    $hashedPassword,
                     $id
                 ]);
             } else {
@@ -168,7 +167,6 @@ try {
 
             respond(200, ["message" => "Pengguna berhasil diperbarui"]);
 
-        // DELETE: DELETE /users.php?id=1
         case "DELETE":
             if ($id === false || $id === null) {
                 respond(400, ["message" => "ID wajib diisi"]);
