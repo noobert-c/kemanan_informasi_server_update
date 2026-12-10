@@ -1,9 +1,14 @@
 <?php
-require_once "../db.php";
+require_once "../auth_middleware.php";
 
 header("Content-Type: application/json; charset=UTF-8");
 
 $method = $_SERVER["REQUEST_METHOD"];
+if ($method === "OPTIONS") {
+    http_response_code(200);
+    exit;
+}
+
 $input = json_decode(file_get_contents("php://input"), true);
 if (!is_array($input)) $input = [];
 
@@ -19,11 +24,9 @@ function respond(int $status, array $body): void {
 try {
     switch ($method) {
         case "GET":
-            if ($user_id <= 0) {
-                respond(400, ["message" => "user_id wajib diisi"]);
-            }
+            $authUser = requireAuth($pdo);
+            $user_id = enforceUserOwnership($authUser, $user_id, "user_id");
 
-            // Jangan pernah mengembalikan nilai OTP melalui GET.
             $sql = "SELECT id, user_id, expires_at, used_at
                     FROM otp_codes WHERE user_id = :user_id";
             $params = [":user_id" => $user_id];
@@ -66,7 +69,6 @@ try {
                 respond(404, ["message" => "User tidak ditemukan"]);
             }
 
-            // Invalidasi OTP aktif sebelumnya untuk user ini.
             $stmt = $pdo->prepare(
                 "UPDATE otp_codes
                  SET used_at = NOW()
@@ -76,7 +78,6 @@ try {
             );
             $stmt->execute([":user_id" => $user_id]);
 
-            // Kode 6 digit kriptografis. Simpan sebagai string agar nol awal terjaga.
             $code = (string) random_int(100000, 999999);
             $stmt = $pdo->prepare(
                 "INSERT INTO otp_codes (user_id, code, expires_at)
@@ -87,8 +88,6 @@ try {
             $stmt->bindValue(":seconds", $expires_in, PDO::PARAM_INT);
             $stmt->execute();
 
-            // Kode dikembalikan hanya sekali saat dibuat untuk diteruskan ke kanal
-            // pengiriman OTP yang tepercaya. Jangan mencatatnya di log.
             respond(201, [
                 "message" => "OTP berhasil dibuat; kirim kode melalui kanal tepercaya",
                 "data" => [
@@ -104,11 +103,30 @@ try {
                 respond(400, ["message" => "id dan user_id wajib diisi melalui URL"]);
             }
 
-            // Update dibatasi pada penandaan sudah digunakan.
-            // Jangan sediakan edit kode OTP atau perpanjangan masa berlaku via CRUD.
             $used = $input["used"] ?? null;
             if (!is_bool($used)) {
                 respond(400, ["message" => "Body harus berisi used: true atau false"]);
+            }
+
+            // Jika tidak memakai Bearer token, wajib membuktikan kode OTP yang cocok dan belum kedaluwarsa
+            $rawToken = getBearerTokenFromRequest();
+            if ($rawToken !== null) {
+                $authUser = requireAuth($pdo);
+                enforceUserOwnership($authUser, $user_id, "user_id");
+            } else {
+                $code = trim((string) ($input["code"] ?? ""));
+                if ($code !== "") {
+                    $chk = $pdo->prepare(
+                        "SELECT id FROM otp_codes
+                         WHERE id = :id AND user_id = :user_id AND code = :code AND used_at IS NULL AND expires_at > NOW()"
+                    );
+                    $chk->execute([":id" => $id, ":user_id" => $user_id, ":code" => $code]);
+                    if (!$chk->fetch()) {
+                        denyUnauthorized(403, "Akses ditolak: kode OTP salah atau sudah kedaluwarsa", $user_id);
+                    }
+                } else {
+                    denyUnauthorized(401, "Akses ditolak: kode OTP atau token wajib disertakan", $user_id);
+                }
             }
 
             $stmt = $pdo->prepare(
@@ -131,8 +149,10 @@ try {
             respond(200, ["message" => "Status OTP berhasil diperbarui"]);
 
         case "DELETE":
-            if ($id <= 0 || $user_id <= 0) {
-                respond(400, ["message" => "id dan user_id wajib diisi melalui URL"]);
+            $authUser = requireAuth($pdo);
+            $user_id = enforceUserOwnership($authUser, $user_id, "user_id");
+            if ($id <= 0) {
+                respond(400, ["message" => "id wajib diisi melalui URL"]);
             }
 
             $stmt = $pdo->prepare(

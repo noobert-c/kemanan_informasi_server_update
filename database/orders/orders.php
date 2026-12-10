@@ -6,7 +6,31 @@ header("Access-Control-Allow-Origin: *");
 header("Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS");
 header("Access-Control-Allow-Headers: Content-Type, Authorization");
 
-require_once "../db.php";
+require_once __DIR__ . "/../auth_middleware.php";
+
+$authUser = requireAuth($pdo);
+if (isset($_GET["created_by"]) && $_GET["created_by"] !== "") {
+    enforceUserOwnership($authUser, $_GET["created_by"], "created_by");
+}
+if (!isset($_GET["id"])) {
+    $_GET["created_by"] = (string) $authUser["user_id"];
+} else {
+    enforceOrderOwnership($pdo, $authUser, (int) $_GET["id"]);
+}
+$rawBodyForAuth = file_get_contents("php://input");
+$parsedBodyForAuth = json_decode((string) $rawBodyForAuth, true);
+if (is_array($parsedBodyForAuth)) {
+    if (array_key_exists("created_by", $parsedBodyForAuth)) {
+        enforceUserOwnership($authUser, $parsedBodyForAuth["created_by"], "created_by");
+    }
+    if (isset($parsedBodyForAuth["id"]) && (int) $parsedBodyForAuth["id"] > 0) {
+        enforceOrderOwnership($pdo, $authUser, (int) $parsedBodyForAuth["id"]);
+    }
+    if (isset($parsedBodyForAuth["customer_id"]) && (int) $parsedBodyForAuth["customer_id"] > 0) {
+        enforceCustomerOwnership($pdo, $authUser, (int) $parsedBodyForAuth["customer_id"]);
+    }
+}
+
 
 $method = $_SERVER["REQUEST_METHOD"];
 $input = json_decode(file_get_contents("php://input"), true);

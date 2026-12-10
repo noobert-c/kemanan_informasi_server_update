@@ -2,11 +2,11 @@
 
 header("Content-Type: application/json; charset=UTF-8");
 
-require_once "../db.php";
+require_once "../auth_middleware.php";
 
 function respond($status, $data) {
     http_response_code($status);
-    echo json_encode($data);
+    echo json_encode($data, JSON_UNESCAPED_UNICODE);
     exit;
 }
 
@@ -25,6 +25,9 @@ $identifier = trim($data["email"] ?? ($data["phone"] ?? ""));
 $password = $data["password"] ?? "";
 
 if ($identifier === "" || !is_string($password) || $password === "") {
+    if (function_exists("logFailedLogin")) {
+        logFailedLogin($identifier !== "" ? $identifier : "(empty)", "Identifier atau password kosong");
+    }
     respond(422, ["message" => "Nomor handphone dan password wajib diisi"]);
 }
 
@@ -46,7 +49,6 @@ try {
         if (!empty($info["algo"])) {
             $passwordValid = password_verify($password, $user["password"]);
         } else {
-            // Migrasi otomatis bila masih ada kata sandi lama yang belum di-hash
             $passwordValid = hash_equals((string) $user["password"], $password);
             if ($passwordValid) {
                 $newHash = password_hash($password, PASSWORD_BCRYPT);
@@ -57,13 +59,19 @@ try {
     }
 
     if (!$user || !$passwordValid) {
+        if (function_exists("logFailedLogin")) {
+            logFailedLogin($identifier, !$user ? "Akun tidak ditemukan" : "Kata sandi salah");
+        }
         respond(401, ["message" => "Nomor handphone atau password salah"]);
     }
 
     unset($user["password"]);
+    $issued = issueAuthToken($pdo, (int) $user["id"]);
 
     respond(200, [
         "message" => "Login berhasil",
+        "token" => $issued["token"],
+        "expires_in" => $issued["expires_in"],
         "data" => $user
     ]);
 

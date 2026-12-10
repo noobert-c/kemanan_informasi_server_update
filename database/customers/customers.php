@@ -1,6 +1,25 @@
 
 <?php
-require_once "../db.php";
+require_once __DIR__ . "/../auth_middleware.php";
+
+$authUser = requireAuth($pdo);
+if (isset($_GET["user_id"]) && $_GET["user_id"] !== "") {
+    enforceUserOwnership($authUser, $_GET["user_id"], "user_id");
+}
+$_GET["user_id"] = (string) $authUser["user_id"];
+
+$rawBodyForAuth = file_get_contents("php://input");
+$parsedBodyForAuth = json_decode((string) $rawBodyForAuth, true);
+if (is_array($parsedBodyForAuth) && array_key_exists("user_id", $parsedBodyForAuth)) {
+    enforceUserOwnership($authUser, $parsedBodyForAuth["user_id"], "user_id");
+}
+if (isset($_GET["customer_id"]) && (int) $_GET["customer_id"] > 0) {
+    enforceCustomerOwnership($pdo, $authUser, (int) $_GET["customer_id"]);
+}
+if (is_array($parsedBodyForAuth) && isset($parsedBodyForAuth["customer_id"]) && (int) $parsedBodyForAuth["customer_id"] > 0) {
+    enforceCustomerOwnership($pdo, $authUser, (int) $parsedBodyForAuth["customer_id"]);
+}
+
 
 header("Content-Type: application/json; charset=UTF-8");
 

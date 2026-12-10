@@ -1,6 +1,10 @@
 
 <?php
-require_once "../db.php";
+require_once __DIR__ . "/../auth_middleware.php";
+
+$authUser = requireAuth($pdo);
+
+
 
 header("Content-Type: application/json; charset=UTF-8");
 
