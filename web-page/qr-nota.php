@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../database/db.php';
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET') { http_response_code(405); header('Allow: GET'); exit; }
 ?>
 <?php
 $orderCode = trim((string)($_GET["code"] ?? ""));

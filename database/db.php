@@ -1,6 +1,7 @@
 <?php
 
 require_once __DIR__ . "/security_logger.php";
+enforceRateLimit(120, 60);
 
 function isHttpsRequest(): bool {
     if (!empty($_SERVER["HTTPS"]) && strtolower((string) $_SERVER["HTTPS"]) !== "off") {

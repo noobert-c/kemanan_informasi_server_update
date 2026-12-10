@@ -107,6 +107,11 @@ function requireAuth(PDO $pdo): array {
         denyUnauthorized(401, "Akses ditolak: token tidak valid atau telah kedaluwarsa");
     }
 
+    $reqMethod = strtoupper((string) ($_SERVER["REQUEST_METHOD"] ?? "GET"));
+    if (in_array($reqMethod, ["POST", "PUT", "DELETE"], true) && function_exists("writeSecurityAuditLog")) {
+        writeSecurityAuditLog($pdo, "WRITE_OPERATION", 200, "Authenticated write operation", null, (int) $auth["user_id"]);
+    }
+
     return [
         "token_id" => (int) $auth["token_id"],
         "user_id" => (int) $auth["user_id"],

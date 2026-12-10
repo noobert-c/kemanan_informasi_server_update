@@ -15,6 +15,11 @@ if ($_SERVER["REQUEST_METHOD"] === "OPTIONS") {
     exit;
 }
 
+function maskFonnteToken(string $t): string {
+    if (strlen($t) <= 6) return str_repeat('*', strlen($t));
+    return substr($t, 0, 4) . str_repeat('*', strlen($t) - 6) . substr($t, -2);
+}
+
 function respond(int $statusCode, array $response): void {
     http_response_code($statusCode);
     echo json_encode($response, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);

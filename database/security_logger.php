@@ -80,3 +80,39 @@ function logAccessDenied(string $reason, int $statusCode = 403, ?int $userId = n
     $db = (isset($pdo) && $pdo instanceof PDO) ? $pdo : null;
     writeSecurityAuditLog($db, "ACCESS_DENIED", $statusCode, $reason, null, $userId);
 }
+
+
+function enforceRateLimit(int $maxRequests = 120, int $windowSeconds = 60): void {
+    if (PHP_SAPI === "cli") {
+        return;
+    }
+    $ip = getClientIpAddress();
+    $rateDir = __DIR__ . "/../logs/ratelimit";
+    if (!is_dir($rateDir)) {
+        @mkdir($rateDir, 0750, true);
+    }
+    $file = $rateDir . "/" . hash("sha256", $ip) . ".json";
+    $now = time();
+    $data = ["window_start" => $now, "count" => 0];
+    if (file_exists($file)) {
+        $decoded = json_decode((string) @file_get_contents($file), true);
+        if (is_array($decoded) && isset($decoded["window_start"], $decoded["count"])) {
+            if (($now - (int) $decoded["window_start"]) < $windowSeconds) {
+                $data = $decoded;
+            }
+        }
+    }
+    $data["count"] = (int) $data["count"] + 1;
+    @file_put_contents($file, json_encode($data), LOCK_EX);
+    if ($data["count"] > $maxRequests) {
+        logAccessDenied("Rate limit exceeded", 429, null);
+        http_response_code(429);
+        header("Content-Type: application/json; charset=UTF-8");
+        header("Retry-After: " . $windowSeconds);
+        echo json_encode([
+            "success" => false,
+            "message" => "Terlalu banyak permintaan. Silakan coba lagi nanti."
+        ], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+}

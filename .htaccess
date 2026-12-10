@@ -1,5 +1,5 @@
 # Blokir akses langsung ke file sensitif (.env, .git, .sql, .yml, .log)
-<FilesMatch "^(\.env|\.git|.*\.(sql|yml|yaml|log))$">
+<FilesMatch "^(\.env|\.git|db\.php|auth_middleware\.php|security_logger\.php|.*\.(sql|yml|yaml|log))$">
     Require all denied
 </FilesMatch>
 
