@@ -55,7 +55,7 @@ function ensureTableExists(PDO $pdo): void {
         `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
         `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;";
-    $pdo->exec($sql);
+    try { $pdo->exec($sql); } catch (Throwable $ignored) {}
 
     // Pastikan baris 1 tersedia
     $stmt = $pdo->query("SELECT COUNT(*) FROM `whatsapp_settings` WHERE `id` = 1");
