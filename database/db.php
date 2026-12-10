@@ -1,5 +1,7 @@
 <?php
 
+require_once __DIR__ . "/security_logger.php";
+
 function isHttpsRequest(): bool {
     if (!empty($_SERVER["HTTPS"]) && strtolower((string) $_SERVER["HTTPS"]) !== "off") {
         return true;
@@ -15,6 +17,7 @@ function isHttpsRequest(): bool {
 
 // Wajibkan komunikasi HTTPS saja (walaupun di jaringan lokal) kecuali dijalankan via CLI
 if (PHP_SAPI !== "cli" && !isHttpsRequest()) {
+    logAccessDenied("Akses ditolak: percobaan koneksi non-HTTPS (HTTP plaintext)", 403, null);
     http_response_code(403);
     header("Content-Type: application/json; charset=UTF-8");
     echo json_encode([
