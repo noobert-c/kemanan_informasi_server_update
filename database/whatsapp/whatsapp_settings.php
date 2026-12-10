@@ -267,7 +267,7 @@ if ($method === "GET") {
     } elseif ($action === "simulate") {
         $destination = trim($input["destination_number"] ?? $current["destination_number"] ?? "");
         $specialInfo = trim($input["special_info"] ?? $current["special_info"] ?? "");
-        $token = trim($input["token"] ?? $current["token"] ?? "");
+        $inTok = trim($input["token"] ?? ""); $token = ($inTok !== "" && !str_contains($inTok, "*")) ? $inTok : ($current["token"] ?? "");
 
         if ($token === "") {
             respond(400, [
@@ -362,7 +362,7 @@ if ($method === "GET") {
             ]);
         }
     } else {
-        $token = isset($input["token"]) ? trim($input["token"]) : ($current["token"] ?? "");
+        $inTok = isset($input["token"]) ? trim($input["token"]) : ""; $token = ($inTok !== "" && !str_contains($inTok, "*")) ? $inTok : ($current["token"] ?? "");
         $destination = isset($input["destination_number"]) ? trim($input["destination_number"]) : ($current["destination_number"] ?? "");
         $specialInfo = isset($input["special_info"]) ? trim($input["special_info"]) : ($current["special_info"] ?? "");
         $defaultTemplate = isset($input["default_template"]) ? trim($input["default_template"]) : ($current["default_template"] ?? "");
